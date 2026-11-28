@@ -1,7 +1,7 @@
 """HU74: monitor de salud de la base de datos, Redis y la capa de WebSockets."""
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from accounts.models import User
@@ -19,6 +19,8 @@ def redis_down():
     raise ConnectionRefusedError("Error 10061 connecting to 127.0.0.1:6379")
 
 
+# Estas pruebas simulan Redis, así que no deben depender del USE_REDIS del .env local.
+@override_settings(USE_REDIS=True)
 class HU74HealthcheckTests(TestCase):
     def setUp(self):
         self.client = APIClient()
