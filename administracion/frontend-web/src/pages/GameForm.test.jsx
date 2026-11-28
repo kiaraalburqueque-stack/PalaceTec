@@ -30,3 +30,10 @@ it('HU43 muestra el error de slug duplicado del servidor', async () => {
   await user.click(screen.getByRole('button', { name: 'Crear juego' }));
   expect(await screen.findByText('Ya existe un juego con este slug.')).toBeInTheDocument();
 });
+it('avisa que un juego que no es ruleta queda como Próximamente', async () => {
+  const user = userEvent.setup();
+  render(<MemoryRouter><GameForm /></MemoryRouter>);
+  expect(screen.queryByText(/Próximamente/)).not.toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('Categoría'), 'CARTAS');
+  expect(screen.getByText(/Próximamente/)).toBeInTheDocument();
+});

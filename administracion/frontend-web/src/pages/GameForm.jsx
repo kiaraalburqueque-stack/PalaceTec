@@ -36,13 +36,14 @@ export default function GameForm() {
   const field = (key) => ({ id: `game-${key}`, 'aria-invalid': Boolean(errors[key]), 'aria-describedby': errors[key] ? `game-${key}-error` : undefined });
   const fieldError = (key) => errors[key] && <small className="field-error" id={`game-${key}-error`}>{errors[key]}</small>;
   return <section className="page">
-    <header className="page-header"><div><h1>Nuevo juego</h1><p>Aparecerá en el catálogo del jugador con una mesa principal que usa estos límites.</p></div>
+    <header className="page-header"><div><h1>Nuevo juego</h1><p>Si es de ruleta, aparecerá en el catálogo del jugador con una mesa principal que usa estos límites.</p></div>
       <Link to="/juegos">← Volver al catálogo</Link></header>
     <form className="card form-grid two-columns" onSubmit={submit} noValidate>
       <div><label htmlFor="game-title">Título *</label><input {...field('title')} value={values.title} onChange={(e) => set('title', e.target.value)} maxLength={80} />{fieldError('title')}</div>
       <div><label htmlFor="game-slug">Slug *</label><input {...field('slug')} value={values.slug} onChange={(e) => { setSlugTouched(true); set('slug', e.target.value); }} maxLength={50} />{fieldError('slug')}</div>
       <div><label htmlFor="game-category">Categoría</label><select {...field('category')} value={values.category} onChange={(e) => set('category', e.target.value)}>
-        {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+        {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+        {values.category !== 'RULETA' && <small className="muted">Por ahora solo la ruleta abre una mesa jugable. Este juego se guarda como "Próximamente" y no aparece para los jugadores.</small>}</div>
       <div><label htmlFor="game-rtp">RTP (%) *</label><input {...field('rtp')} type="number" step="0.01" min="80" max="99.99" value={values.rtp} onChange={(e) => set('rtp', e.target.value)} />{fieldError('rtp')}</div>
       <div><label htmlFor="game-min_bet">Apuesta mínima (CRD) *</label><input {...field('min_bet')} type="number" step="0.01" min="1" value={values.min_bet} onChange={(e) => set('min_bet', e.target.value)} />{fieldError('min_bet')}</div>
       <div><label htmlFor="game-max_bet">Apuesta máxima (CRD) *</label><input {...field('max_bet')} type="number" step="0.01" min="1" value={values.max_bet} onChange={(e) => set('max_bet', e.target.value)} />{fieldError('max_bet')}</div>

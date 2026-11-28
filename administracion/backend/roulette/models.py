@@ -33,6 +33,11 @@ class Game(models.Model):
     # HU64: destacado en el carrusel del inicio (máximo 5 juegos).
     is_featured = models.BooleanField(default=False)
 
+    @property
+    def has_engine(self):
+        """Solo la ruleta usa mesas; blackjack y deportes tienen su propia pantalla. El resto aún no se puede jugar."""
+        return bool(self.play_kind) or self.category == self.Category.RULETA
+
     class Meta:
         indexes = [models.Index(fields=["is_published", "category"], name="game_published_category")]
         constraints = [

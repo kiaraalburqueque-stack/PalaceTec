@@ -32,7 +32,8 @@ export default function Games() {
       <div className="game-cover">{game.cover_url ? <img src={game.cover_url} alt={`Portada de ${game.title}`} /> : <span aria-hidden="true">🎰</span>}</div>
       <div className="game-body">
         <div className="game-title"><h2>{game.title}</h2>
-          <span className={`badge ${game.deleted_at ? 'badge-red' : game.is_published ? 'badge-green' : 'badge-gray'}`}>{game.deleted_at ? 'Desactivado' : game.is_published ? 'Publicado' : 'Borrador'}</span></div>
+          <span className={`badge ${game.deleted_at ? 'badge-red' : game.is_published ? 'badge-green' : 'badge-gray'}`}>{game.deleted_at ? 'Desactivado' : game.is_published ? 'Publicado' : 'Borrador'}</span>
+          {game.has_engine === false && <span className="badge badge-purple" title="Todavía no tiene motor de juego: no aparece para los jugadores">Próximamente</span>}</div>
         <p className="muted">/{game.slug} · {categoryLabel(game.category)} · {game.rooms} sala{game.rooms === 1 ? '' : 's'}</p>
         <dl className="game-params"><div><dt>Mínima</dt><dd>{credits(game.min_bet)}</dd></div><div><dt>Máxima</dt><dd>{credits(game.max_bet)}</dd></div><div><dt>RTP</dt><dd>{game.rtp}%</dd></div></dl>
         <div className="actions">
