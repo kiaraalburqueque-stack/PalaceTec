@@ -13,6 +13,7 @@ import TransactionAudit from './pages/TransactionAudit';
 import AuditLogs from './pages/AuditLogs';
 import Promotions from './pages/Promotions';
 import GamesRanking from './pages/GamesRanking';
+import AdminAssistant from './pages/AdminAssistant';
 import './App.css';
 
 // Cada entrada agrega una opción del menú lateral y su ruta.
@@ -25,6 +26,7 @@ const SECTIONS = [
   { path: '/auditoria/transacciones', label: 'Transacciones', icon: '💳', element: <TransactionAudit /> },
   { path: '/auditoria/registro', label: 'Registro de auditoría', icon: '📜', element: <AuditLogs /> },
   { path: '/promociones', label: 'Promociones', icon: '🎁', element: <Promotions /> },
+  { path: '/asistente', label: 'Asistente IA', icon: '🤖', element: <AdminAssistant /> },
 ];
 const EXTRA_ROUTES = [
   { path: '/juegos/nuevo', element: <GameForm /> },

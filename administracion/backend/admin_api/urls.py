@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import audit_logs, audit_transactions, business_report, kpis, monitor, reports, views
+from . import assistant, audit_logs, audit_transactions, business_report, kpis, monitor, reports, views
 
 urlpatterns = [
     path("users", views.AdminUserListView.as_view(), name="admin-users"),
@@ -21,4 +21,5 @@ urlpatterns = [
     path("audit/transactions/export", audit_transactions.TransactionExportView.as_view(), name="admin-audit-transactions-export"),
     path("audit-logs", audit_logs.AuditLogListView.as_view(), name="admin-audit-logs"),
     path("promotions", views.AdminPromotionView.as_view(), name="admin-promotions"),
+    path("assistant", assistant.AdminAssistantView.as_view(), name="admin-assistant"),
 ]

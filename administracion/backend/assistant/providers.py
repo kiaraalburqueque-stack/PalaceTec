@@ -46,7 +46,7 @@ def post_json(url, payload, headers):
 
 class GeminiProvider:
     name = "gemini"
-    default_model = "gemini-2.0-flash"
+    default_model = "gemini-3.6-flash"  # gemini-2.0-flash fue apagado
 
     def __init__(self, api_key, model=""):
         self.api_key, self.model = api_key, model or self.default_model

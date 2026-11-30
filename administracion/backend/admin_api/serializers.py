@@ -91,11 +91,13 @@ class AdminGameSerializer(serializers.ModelSerializer):
     slug = serializers.SlugField(max_length=50)
     is_published = serializers.BooleanField(required=False, default=True)
     rooms = serializers.SerializerMethodField()
+    has_engine = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Game
         fields = ["id", "slug", "title", "category", "min_bet", "max_bet", "rtp", "is_published",
-                  "cover", "cover_url", "rooms", "rules", "payout_table", "created_at", "deleted_at", "is_featured"]
+                  "cover", "cover_url", "rooms", "rules", "payout_table", "created_at", "deleted_at", "is_featured",
+                  "has_engine"]
         read_only_fields = ["id", "created_at", "deleted_at", "is_featured"]
 
     def get_cover_url(self, game):

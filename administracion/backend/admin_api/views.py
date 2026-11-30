@@ -96,10 +96,28 @@ class AdminGameListView(AdminView):
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             game = serializer.save()
-            # Cada juego nuevo abre una mesa principal con sus límites para aparecer en el catálogo.
-            Room.objects.create(game=game, name=f"Mesa principal · {game.title}",
-                                min_bet=game.min_bet, max_bet=game.max_bet)
+            # Las mesas son de ruleta: solo un juego de ruleta abre su mesa principal. Un juego de otra
+            # categoría sin motor propio (por ejemplo baccarat) queda en el catálogo del admin como "Próximamente".
+            if game.has_engine and not game.play_kind:
+                open_main_room(game)
         return Response(AdminGameSerializer(game, context={"request": request}).data, status=201)
+
+
+def open_main_room(game):
+    Room.objects.create(game=game, name=f"Mesa principal · {game.title}", min_bet=game.min_bet, max_bet=game.max_bet)
+
+
+def sync_roulette_rooms(game):
+    """Si el juego deja de ser ruleta, sus mesas se cierran (las rondas pendientes se liquidan igual);
+    si pasa a ser ruleta y no tiene mesas, se abre la principal."""
+    if game.has_engine:
+        if not game.rooms.exists():
+            open_main_room(game)
+        return
+    for room in Room.objects.select_for_update().filter(game=game, is_active=True):
+        room.is_active = False
+        room.save(update_fields=["is_active"])
+        after_commit(f"room.{room.pk}", "room:closed", {"room_id": room.pk, "reason": "game_without_engine"})
 
 
 class AdminGameDetailView(AdminView):
@@ -115,6 +133,8 @@ class AdminGameDetailView(AdminView):
             serializer = AdminGameSerializer(game, data=request.data, partial=True, context={"request": request})
             serializer.is_valid(raise_exception=True)
             game = serializer.save()
+            if not game.play_kind:
+                sync_roulette_rooms(game)
             rooms = list(Room.objects.select_for_update().filter(game=game).order_by("id"))
             for room in rooms:
                 # Cada sala conserva su nivel (baja, media, alta) pero queda dentro de los nuevos límites del juego.

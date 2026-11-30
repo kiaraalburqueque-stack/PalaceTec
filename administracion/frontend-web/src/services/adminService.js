@@ -56,3 +56,6 @@ export const getGamesRanking = (days = 7) => apiRequest('/api/v1/admin/reports/g
 export const getRetention = () => apiRequest('/api/v1/admin/reports/retention');
 // HU73: informe consolidado de negocio en Excel (queda registrado en la auditoría).
 export const downloadBusinessReport = (params) => apiDownload('/api/v1/admin/reports/business.xlsx' + query(params));
+
+// Asistente de reportes con IA.
+export const askAssistant = (message, history = []) => apiRequest('/api/v1/admin/assistant', { method: 'POST', body: JSON.stringify({ message, history }) });
