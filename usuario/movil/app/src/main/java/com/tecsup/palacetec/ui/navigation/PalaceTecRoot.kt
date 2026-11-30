@@ -1,30 +1,37 @@
 package com.tecsup.palacetec.ui.navigation
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,7 +47,10 @@ import com.tecsup.palacetec.data.repository.AuthRepository
 import com.tecsup.palacetec.ui.appViewModel
 import com.tecsup.palacetec.ui.auth.LoginScreen
 import com.tecsup.palacetec.ui.auth.RegisterScreen
+import com.tecsup.palacetec.ui.auth.SplashScreen
 import com.tecsup.palacetec.ui.bets.BetsScreen
+import com.tecsup.palacetec.ui.components.PalaceTecLogo
+import com.tecsup.palacetec.ui.components.PalaceTecWordmark
 import com.tecsup.palacetec.ui.home.HomeScreen
 import com.tecsup.palacetec.ui.notifications.NotificationsScreen
 import com.tecsup.palacetec.ui.notifications.UnreadViewModel
@@ -52,8 +62,11 @@ import com.tecsup.palacetec.ui.settings.PushPermissionRequest
 import com.tecsup.palacetec.ui.settings.SettingsScreen
 import com.tecsup.palacetec.ui.stats.StatsScreen
 import com.tecsup.palacetec.ui.wallet.WalletScreen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+
+private const val SPLASH_MILLIS = 1_200L
 
 object Routes {
     const val LOGIN = "login"
@@ -63,14 +76,14 @@ object Routes {
 enum class Tab(val route: String, val label: String, val title: String, @param:DrawableRes val icon: Int) {
     HOME("home", "Inicio", "PalaceTec", R.drawable.ic_home),
     ROULETTE("roulette", "Ruleta", "Ruleta", R.drawable.ic_roulette),
-    BETS("bets", "Apuestas", "Mis apuestas", R.drawable.ic_bets),
+    BETS("bets", "Historial", "Historial de apuestas", R.drawable.ic_history),
     WALLET("wallet", "Billetera", "Billetera", R.drawable.ic_wallet),
+    PROFILE("profile", "Perfil", "Mi perfil", R.drawable.ic_person),
 }
 
 /** Pantallas que se abren encima de una pestaña, con flecha para volver. */
 enum class Section(val route: String, val title: String) {
     NOTIFICATIONS("notifications", "Notificaciones"),
-    PROFILE("profile", "Mi perfil"),
     STATS("stats", "Estadísticas"),
     RESPONSIBLE("responsible", "Juego responsable"),
     SETTINGS("settings", "Ajustes"),
@@ -88,10 +101,18 @@ class SessionViewModel(private val auth: AuthRepository) : ViewModel() {
 @Composable
 fun PalaceTecRoot(viewModel: SessionViewModel = appViewModel { SessionViewModel(it.authRepository) }) {
     val session by viewModel.session.collectAsStateWithLifecycle()
+    // La marca se ve un momento al abrir la app aunque la sesión se lea al instante.
+    var splashShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SPLASH_MILLIS)
+        splashShown = true
+    }
+    if (!splashShown) {
+        SplashScreen()
+        return
+    }
     when (val current = session) {
-        Session.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
+        Session.Loading -> SplashScreen()
         Session.LoggedOut -> AuthFlow()
         // Otra sesión parte de cero: no hereda pestañas ni datos del jugador anterior.
         is Session.LoggedIn -> key(current.token) { PlayerFlow(viewModel::logout) }
@@ -101,10 +122,9 @@ fun PalaceTecRoot(viewModel: SessionViewModel = appViewModel { SessionViewModel(
 @Composable
 private fun AuthFlow() {
     val nav = rememberNavController()
-    Scaffold { padding ->
-        NavHost(
-            nav, startDestination = Routes.LOGIN, modifier = Modifier.padding(padding).consumeWindowInsets(padding),
-        ) {
+    // Cada pantalla de acceso pinta su fondo detrás de las barras del sistema y se aparta de ellas.
+    Scaffold(contentWindowInsets = WindowInsets(0)) { padding ->
+        NavHost(nav, startDestination = Routes.LOGIN, modifier = Modifier.padding(padding)) {
             composable(Routes.LOGIN) { LoginScreen(onRegister = { nav.navigate(Routes.REGISTER) }) }
             composable(Routes.REGISTER) { RegisterScreen(onBackToLogin = { nav.popBackStack() }) }
         }
@@ -130,7 +150,7 @@ private fun PlayerFlow(
     Scaffold(
         topBar = {
             if (section != null) SectionTopBar(section.title, onBack = { nav.popBackStack() })
-            else PlayerTopBar(currentTab.title, unread, onOpen = { nav.openSection(it) }, onLogout)
+            else PlayerTopBar(currentTab, unread, onNotifications = { nav.openSection(Section.NOTIFICATIONS) }, onLogout)
         },
         bottomBar = { if (section == null) PlayerNavigationBar(currentTab) { nav.openTab(it) } },
     ) { padding ->
@@ -147,7 +167,7 @@ private fun PlayerFlow(
             composable(Tab.BETS.route) { BetsScreen() }
             composable(Tab.WALLET.route) { WalletScreen() }
             composable(Section.NOTIFICATIONS.route) { NotificationsScreen() }
-            composable(Section.PROFILE.route) {
+            composable(Tab.PROFILE.route) {
                 ProfileScreen(
                     links = listOf(
                         ProfileLink("Estadísticas", R.drawable.ic_stats) { nav.openSection(Section.STATS) },
@@ -186,17 +206,17 @@ private fun NavHostController.openSection(section: Section) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun topBarColors() = TopAppBarDefaults.topAppBarColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    titleContentColor = MaterialTheme.colorScheme.primary,
-    navigationIconContentColor = MaterialTheme.colorScheme.secondary,
-    actionIconContentColor = MaterialTheme.colorScheme.secondary,
+    containerColor = MaterialTheme.colorScheme.background,
+    titleContentColor = MaterialTheme.colorScheme.onSurface,
+    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+    actionIconContentColor = MaterialTheme.colorScheme.onSurface,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SectionTopBar(title: String, onBack: () -> Unit) {
     TopAppBar(
-        title = { Text(title, fontWeight = FontWeight.Bold) },
+        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         colors = topBarColors(),
         navigationIcon = {
             IconButton(onClick = onBack) {
@@ -206,23 +226,38 @@ private fun SectionTopBar(title: String, onBack: () -> Unit) {
     )
 }
 
+/** En Inicio va la marca; en las demás pestañas, el nombre de la pestaña. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlayerTopBar(title: String, unread: Long, onOpen: (Section) -> Unit, onLogout: () -> Unit) {
+private fun PlayerTopBar(tab: Tab, unread: Long, onNotifications: () -> Unit, onLogout: () -> Unit) {
     TopAppBar(
-        title = { Text(title, fontWeight = FontWeight.Bold) },
+        title = {
+            if (tab == Tab.HOME) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PalaceTecLogo(30.dp)
+                    PalaceTecWordmark(style = MaterialTheme.typography.titleLarge)
+                }
+            } else {
+                Text(tab.title, style = MaterialTheme.typography.titleLarge)
+            }
+        },
         colors = topBarColors(),
         actions = {
-            IconButton(onClick = { onOpen(Section.NOTIFICATIONS) }) {
-                BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
+            IconButton(onClick = onNotifications) {
+                BadgedBox(
+                    badge = {
+                        if (unread > 0) {
+                            Badge(containerColor = MaterialTheme.colorScheme.tertiary) {
+                                Text(if (unread > 99) "99+" else "$unread")
+                            }
+                        }
+                    },
+                ) {
                     Icon(
                         painterResource(R.drawable.ic_notifications),
                         contentDescription = if (unread > 0) "Notificaciones: $unread sin leer" else "Notificaciones",
                     )
                 }
-            }
-            IconButton(onClick = { onOpen(Section.PROFILE) }) {
-                Icon(painterResource(R.drawable.ic_person), contentDescription = "Mi perfil")
             }
             IconButton(onClick = onLogout) {
                 Icon(painterResource(R.drawable.ic_logout), contentDescription = "Cerrar sesión")
@@ -233,14 +268,24 @@ private fun PlayerTopBar(title: String, unread: Long, onOpen: (Section) -> Unit,
 
 @Composable
 private fun PlayerNavigationBar(current: Tab, onSelect: (Tab) -> Unit) {
-    NavigationBar {
-        Tab.entries.forEach { tab ->
-            NavigationBarItem(
-                selected = tab == current,
-                onClick = { onSelect(tab) },
-                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                label = { Text(tab.label) },
-            )
+    Column {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
+            Tab.entries.forEach { tab ->
+                NavigationBarItem(
+                    selected = tab == current,
+                    onClick = { onSelect(tab) },
+                    icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                    label = { Text(tab.label, maxLines = 1) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                )
+            }
         }
     }
 }
