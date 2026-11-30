@@ -145,6 +145,24 @@ class PromotionInput(serializers.Serializer):
     title = serializers.CharField(min_length=3, max_length=120)
     message = serializers.CharField(min_length=5, max_length=500)
     send_email = serializers.BooleanField(required=False, default=False)
+    # Último día en que la promoción se ve (hora de Lima). Vacío: no vence.
+    valid_until = serializers.DateField(required=False, allow_null=True)
+
+    def validate_valid_until(self, value):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        if value and value < datetime.now(ZoneInfo("America/Lima")).date():
+            raise serializers.ValidationError("La fecha de vencimiento no puede estar en el pasado.")
+        return value
+
+    def expires_at(self):
+        """Vence al terminar el día elegido en Lima."""
+        from datetime import datetime, time, timedelta
+        from zoneinfo import ZoneInfo
+        day = self.validated_data.get("valid_until")
+        if not day:
+            return None
+        return datetime.combine(day + timedelta(days=1), time.min, tzinfo=ZoneInfo("America/Lima"))
 
 
 class FeaturedInput(serializers.Serializer):

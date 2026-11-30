@@ -14,6 +14,7 @@ import com.tecsup.palacetec.exception.ApiException;
 import com.tecsup.palacetec.repository.NotificationRepository;
 import com.tecsup.palacetec.repository.NotificationSettingRepository;
 import java.time.Clock;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 /** Centro de notificaciones (HU57) y preferencias por tipo de aviso (HU58). */
 @Service
 public class NotificationService {
+
+    private static final int PAGE_SIZE = 30;
 
     private final NotificationRepository notifications;
     private final NotificationSettingRepository settings;
@@ -36,7 +39,7 @@ public class NotificationService {
     @Transactional(readOnly = true)
     public NotificationListResponse latest(Long userId) {
         return new NotificationListResponse(unreadCount(userId),
-                notifications.findTop30ByUserIdOrderByCreatedAtDescIdDesc(userId).stream()
+                notifications.findVisible(userId, TimeConfig.now(clock), PageRequest.of(0, PAGE_SIZE)).stream()
                         .map(NotificationResponse::from).toList());
     }
 
@@ -85,7 +88,7 @@ public class NotificationService {
     }
 
     private long unreadCount(Long userId) {
-        return notifications.countByUserIdAndReadAtIsNull(userId);
+        return notifications.countUnread(userId, TimeConfig.now(clock));
     }
 
     /** get_or_create de Django. */

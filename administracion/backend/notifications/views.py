@@ -15,7 +15,7 @@ class NotificationListView(AuthenticatedView):
     """HU57: las últimas notificaciones y el contador de no leídas."""
 
     def get(self, request):
-        items = Notification.objects.filter(user=request.user)[:PAGE_SIZE]
+        items = Notification.objects.visible().filter(user=request.user)[:PAGE_SIZE]
         return Response({"unread_count": unread_count(request.user), "results": [item.as_dict() for item in items]})
 
 

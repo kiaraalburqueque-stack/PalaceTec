@@ -579,7 +579,8 @@ CREATE TABLE public.notifications (
     message character varying(500) NOT NULL,
     read_at timestamp with time zone,
     created_at timestamp with time zone NOT NULL,
-    user_id bigint NOT NULL
+    user_id bigint NOT NULL,
+    expires_at timestamp with time zone
 );
 
 

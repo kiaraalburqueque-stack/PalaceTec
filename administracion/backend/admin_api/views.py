@@ -210,9 +210,11 @@ class AdminPromotionView(AdminView):
         data = PromotionInput(data=request.data)
         data.is_valid(raise_exception=True)
         sent = skipped = 0
+        expires_at = data.expires_at()
         with transaction.atomic():
             for user in User.objects.filter(is_active=True, is_staff=False, is_superuser=False).order_by("id"):
                 created = notify(user, Notification.Category.PROMOTION, data.validated_data["title"],
-                                 data.validated_data["message"], email=data.validated_data["send_email"])
+                                 data.validated_data["message"], email=data.validated_data["send_email"],
+                                 expires_at=expires_at)
                 sent, skipped = (sent + 1, skipped) if created else (sent, skipped + 1)
         return Response({"sent": sent, "skipped": skipped}, status=201)

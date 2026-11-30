@@ -9,11 +9,13 @@ public record NotificationResponse(
         String title,
         String message,
         @JsonProperty("is_read") boolean read,
-        @JsonProperty("created_at") String createdAt) {
+        @JsonProperty("created_at") String createdAt,
+        @JsonProperty("expires_at") String expiresAt) {
 
     public static NotificationResponse from(Notification notification) {
         return new NotificationResponse(notification.getId(), notification.getCategory().name(),
                 notification.getTitle(), notification.getMessage(), notification.isRead(),
-                Formats.utc(notification.getCreatedAt()));
+                Formats.utc(notification.getCreatedAt()),
+                notification.getExpiresAt() == null ? null : Formats.utc(notification.getExpiresAt()));
     }
 }

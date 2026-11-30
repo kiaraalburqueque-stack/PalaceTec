@@ -143,6 +143,12 @@ private fun NotificationCard(item: PlayerNotification, onClick: () -> Unit) {
                     "$category · ${limaDateTime(item.createdAt)}", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                item.expiresAt?.let {
+                    Text(
+                        "Vence: ${limaDateTime(it)}", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
             }
             if (!item.isRead) {
                 Spacer(Modifier.width(8.dp))
