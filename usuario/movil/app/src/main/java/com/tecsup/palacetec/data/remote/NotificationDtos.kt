@@ -10,6 +10,8 @@ data class PlayerNotification(
     val message: String,
     @SerializedName("is_read") val isRead: Boolean,
     @SerializedName("created_at") val createdAt: String,
+    /** Solo las promociones con vencimiento lo traen. */
+    @SerializedName("expires_at") val expiresAt: String? = null,
 )
 
 data class NotificationList(
