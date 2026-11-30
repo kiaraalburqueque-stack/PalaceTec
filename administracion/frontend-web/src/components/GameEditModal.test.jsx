@@ -27,3 +27,14 @@ it('HU44 guarda los nuevos parámetros', async () => {
   expect(updateGame).toHaveBeenCalledWith(1, expect.objectContaining({ rtp: '96' }));
   expect(onSaved).toHaveBeenCalled();
 });
+it('permite pasar un juego de ruleta a Cartas y avisa que queda como Próximamente', async () => {
+  updateGame.mockResolvedValue({ ...game, category: 'CARTAS', has_engine: false });
+  const onSaved = vi.fn(); const user = userEvent.setup();
+  render(<GameEditModal game={{ ...game, title: 'Baccarat', category: 'RULETA', has_engine: true }} onClose={() => {}} onSaved={onSaved} />);
+  expect(screen.getByLabelText('Categoría')).toHaveValue('RULETA');
+  await user.selectOptions(screen.getByLabelText('Categoría'), 'CARTAS');
+  expect(screen.getByText(/Próximamente/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+  expect(updateGame).toHaveBeenCalledWith(1, expect.objectContaining({ category: 'CARTAS' }));
+  expect(onSaved).toHaveBeenCalled();
+});

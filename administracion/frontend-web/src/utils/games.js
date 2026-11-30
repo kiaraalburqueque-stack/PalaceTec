@@ -6,6 +6,7 @@ export const slugify = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').t
 export function validateGame(values) {
   const errors = {};
   if ('title' in values && values.title.trim().length < 3) errors.title = 'El título necesita al menos 3 caracteres.';
+  if ('category' in values && !values.category) errors.category = 'Elige una categoría.';
   if ('slug' in values && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(values.slug)) errors.slug = 'Usa minúsculas, números y guiones.';
   const min = Number(values.min_bet); const max = Number(values.max_bet);
   if (!(min >= 1)) errors.min_bet = 'La apuesta mínima debe ser al menos 1.';

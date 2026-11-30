@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import DialogModal from './DialogModal';
 import { updateGame } from '../services/adminService';
-import { serverErrors, validateGame } from '../utils/games';
+import { CATEGORIES, serverErrors, validateGame } from '../utils/games';
 
-// HU44: edición de apuestas mínima y máxima y RTP con los datos precargados.
+// HU44: edición de categoría, apuestas mínima y máxima y RTP con los datos precargados.
 export default function GameEditModal({ game, onClose, onSaved }) {
-  const [values, setValues] = useState({ title: game.title, min_bet: game.min_bet, max_bet: game.max_bet, rtp: game.rtp });
+  const [values, setValues] = useState({ title: game.title, category: game.category || 'RULETA', min_bet: game.min_bet, max_bet: game.max_bet, rtp: game.rtp });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -25,6 +25,11 @@ export default function GameEditModal({ game, onClose, onSaved }) {
   return <DialogModal title={`Editar ${game.title}`} onClose={onClose}>
     <form className="form-grid two-columns" onSubmit={submit} noValidate>
       <div className="full">{input('title', 'Título')}</div>
+      <div className="full"><label htmlFor="edit-category">Categoría</label>
+        <select id="edit-category" value={values.category} onChange={(e) => set('category', e.target.value)}>
+          {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+        {values.category !== 'RULETA' && game.has_engine !== true && <small className="muted">Este juego todavía no tiene motor: al guardar se cierra su mesa y queda como "Próximamente".</small>}
+        {values.category !== 'RULETA' && game.category === 'RULETA' && game.has_engine === true && <small className="muted">Al dejar de ser ruleta se cierra su mesa y queda como "Próximamente" hasta tener su propio juego.</small>}</div>
       {input('min_bet', 'Apuesta mínima (CRD)', { type: 'number', step: '0.01', min: '1' })}
       {input('max_bet', 'Apuesta máxima (CRD)', { type: 'number', step: '0.01', min: '1' })}
       {input('rtp', 'RTP (%)', { type: 'number', step: '0.01', min: '80', max: '99.99' })}
