@@ -85,4 +85,22 @@ interface PalaceTecApi {
 
     @GET("api/v1/stats/top-games")
     suspend fun topGames(): TopGames
+
+    @GET("api/v1/casino/blackjack")
+    suspend fun blackjack(): HandResponse
+
+    @POST("api/v1/casino/blackjack")
+    suspend fun startBlackjack(@Body request: StakeBody): HandResponse
+
+    @POST("api/v1/casino/blackjack/{id}/action")
+    suspend fun blackjackAction(@Path("id") handId: Long, @Body request: BlackjackAction): HandResponse
+
+    @GET("api/v1/casino/sports/events")
+    suspend fun sportEvents(): SportEvents
+
+    @GET("api/v1/casino/sports/tickets")
+    suspend fun sportTickets(): List<SportTicket>
+
+    @POST("api/v1/casino/sports/tickets")
+    suspend fun placeSportTicket(@Body request: SportTicketRequest): SportTicket
 }

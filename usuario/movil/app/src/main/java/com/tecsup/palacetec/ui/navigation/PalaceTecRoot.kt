@@ -58,7 +58,9 @@ import com.tecsup.palacetec.ui.profile.ProfileLink
 import com.tecsup.palacetec.ui.profile.ProfileScreen
 import com.tecsup.palacetec.ui.responsible.ResponsibleScreen
 import com.tecsup.palacetec.ui.roulette.RouletteScreen
+import com.tecsup.palacetec.ui.blackjack.BlackjackScreen
 import com.tecsup.palacetec.ui.settings.PushPermissionRequest
+import com.tecsup.palacetec.ui.sports.SportsScreen
 import com.tecsup.palacetec.ui.settings.SettingsScreen
 import com.tecsup.palacetec.ui.stats.StatsScreen
 import com.tecsup.palacetec.ui.wallet.WalletScreen
@@ -87,6 +89,8 @@ enum class Section(val route: String, val title: String) {
     STATS("stats", "Estadísticas"),
     RESPONSIBLE("responsible", "Juego responsable"),
     SETTINGS("settings", "Ajustes"),
+    BLACKJACK("blackjack", "Blackjack"),
+    SPORTS("sports", "Deportes virtuales"),
 }
 
 class SessionViewModel(private val auth: AuthRepository) : ViewModel() {
@@ -160,6 +164,13 @@ private fun PlayerFlow(
             composable(Tab.HOME.route) {
                 HomeScreen(
                     onPlayRoulette = { nav.openTab(Tab.ROULETTE) },
+                    onPlayGame = { game ->
+                        when (game.playPath) {
+                            "/blackjack" -> nav.openSection(Section.BLACKJACK)
+                            "/deportes" -> nav.openSection(Section.SPORTS)
+                            else -> nav.openTab(Tab.ROULETTE)
+                        }
+                    },
                     onResponsible = { nav.openSection(Section.RESPONSIBLE) },
                 )
             }
@@ -181,6 +192,8 @@ private fun PlayerFlow(
             composable(Section.STATS.route) { StatsScreen() }
             composable(Section.RESPONSIBLE.route) { ResponsibleScreen() }
             composable(Section.SETTINGS.route) { SettingsScreen() }
+            composable(Section.BLACKJACK.route) { BlackjackScreen() }
+            composable(Section.SPORTS.route) { SportsScreen() }
         }
     }
 }

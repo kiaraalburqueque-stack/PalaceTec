@@ -78,6 +78,7 @@ import com.tecsup.palacetec.ui.theme.Texto
 @Composable
 fun HomeScreen(
     onPlayRoulette: () -> Unit,
+    onPlayGame: (Game) -> Unit,
     onResponsible: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = appViewModel {
@@ -97,7 +98,7 @@ fun HomeScreen(
         return
     }
     // Los que se juegan desde el móvil van primero.
-    val games = state.games.sortedByDescending { it.roomsUrl != null }
+    val games = state.games.sortedByDescending { playableOnPhone(it) }
     val categories = games.map { it.category }.distinct()
     val shown = games.filter { category == null || it.category == category }
     PullToRefreshBox(
@@ -125,7 +126,7 @@ fun HomeScreen(
             }
             if (games.isNotEmpty()) {
                 item { SectionHeader("Destacados", Modifier.padding(horizontal = 16.dp)) }
-                item { FeaturedCarousel(games.take(FEATURED), onPlayRoulette) }
+                item { FeaturedCarousel(games.take(FEATURED), onPlayGame) }
                 item { SectionHeader("Juegos", Modifier.padding(horizontal = 16.dp)) }
                 item { CategoryChips(categories, category) { category = it } }
             } else if (state.error == null) {
@@ -139,7 +140,7 @@ fun HomeScreen(
             }
             items(shown.chunked(2), key = { row -> row.joinToString { it.id.toString() } }) { row ->
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { GameTile(it, onPlayRoulette, Modifier.weight(1f)) }
+                    row.forEach { GameTile(it, onPlayGame, Modifier.weight(1f)) }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
@@ -218,7 +219,7 @@ private fun ResponsibleGamingCard(limit: DailyLimit?, onChange: () -> Unit, onMo
 }
 
 @Composable
-private fun FeaturedCarousel(games: List<Game>, onPlayRoulette: () -> Unit) {
+private fun FeaturedCarousel(games: List<Game>, onPlayGame: (Game) -> Unit) {
     val pager = rememberPagerState { games.size }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         HorizontalPager(
@@ -226,7 +227,7 @@ private fun FeaturedCarousel(games: List<Game>, onPlayRoulette: () -> Unit) {
             contentPadding = PaddingValues(horizontal = 16.dp),
             pageSpacing = 12.dp,
             key = { games[it].id },
-        ) { page -> FeaturedBanner(games[page], onPlayRoulette) }
+        ) { page -> FeaturedBanner(games[page], onPlayGame) }
         if (games.size > 1) {
             Row(
                 Modifier.fillMaxWidth(),
@@ -247,11 +248,11 @@ private fun FeaturedCarousel(games: List<Game>, onPlayRoulette: () -> Unit) {
 }
 
 @Composable
-private fun FeaturedBanner(game: Game, onPlayRoulette: () -> Unit) {
+private fun FeaturedBanner(game: Game, onPlayGame: (Game) -> Unit) {
     val art = gameArt(game)
-    val playable = game.roomsUrl != null
+    val playable = playableOnPhone(game)
     Card(
-        onClick = onPlayRoulette,
+        onClick = { onPlayGame(game) },
         enabled = playable,
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -313,11 +314,10 @@ private fun CategoryChips(categories: List<String>, selected: String?, onSelect:
 }
 
 @Composable
-private fun GameTile(game: Game, onPlayRoulette: () -> Unit, modifier: Modifier) {
-    // Solo la ruleta se juega desde el móvil.
-    val playable = game.roomsUrl != null
+private fun GameTile(game: Game, onPlayGame: (Game) -> Unit, modifier: Modifier) {
+    val playable = playableOnPhone(game)
     Card(
-        onClick = onPlayRoulette,
+        onClick = { onPlayGame(game) },
         enabled = playable,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -356,7 +356,7 @@ private fun GameTile(game: Game, onPlayRoulette: () -> Unit, modifier: Modifier)
 @Composable
 private fun PlayBadge(playable: Boolean) {
     Text(
-        if (playable) "Jugar" else "Solo en la web",
+        if (playable) "Jugar" else "Próximamente",
         style = MaterialTheme.typography.labelMedium,
         color = if (playable) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
@@ -403,3 +403,7 @@ private fun categoryLabel(code: String) = when (code) {
 }
 
 private const val FEATURED = 5
+
+/** Ruleta (con salas), blackjack y deportes se juegan en el móvil; el resto aún no tiene motor. */
+private fun playableOnPhone(game: Game): Boolean =
+    game.roomsUrl != null || game.playPath == "/blackjack" || game.playPath == "/deportes"
