@@ -18,18 +18,20 @@ def allowed(user, category):
 
 
 def unread_count(user):
-    return Notification.objects.filter(user=user, read_at__isnull=True).count()
+    return Notification.objects.visible().filter(user=user, read_at__isnull=True).count()
 
 
-def notify(user, category, title, message, email=False):
+def notify(user, category, title, message, email=False, expires_at=None):
     """Guarda la notificación y la publica por WebSocket al confirmar la transacción.
 
     Con email=True también envía el mismo aviso por correo. Devuelve None si el jugador
-    desactivó esa categoría: entonces no se guarda ni se envía nada.
+    desactivó esa categoría: entonces no se guarda ni se envía nada. expires_at es opcional:
+    pasada esa fecha el aviso deja de mostrarse.
     """
     if not allowed(user, category):
         return None
-    notification = Notification.objects.create(user=user, category=category, title=title[:120], message=message[:500])
+    notification = Notification.objects.create(user=user, category=category, title=title[:120], message=message[:500],
+                                               expires_at=expires_at)
     after_commit(f"user.{user.pk}", "notification:new", {**notification.as_dict(), "unread_count": unread_count(user)})
     if email:
         transaction.on_commit(lambda: send_mail(f"PalaceTec · {title}", message, settings.DEFAULT_FROM_EMAIL,
