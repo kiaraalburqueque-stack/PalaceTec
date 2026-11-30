@@ -15,6 +15,7 @@ import com.tecsup.palacetec.data.local.pushDataStore
 import com.tecsup.palacetec.data.local.sessionDataStore
 import com.tecsup.palacetec.data.remote.ApiFactory
 import com.tecsup.palacetec.data.repository.AndroidPushPlatform
+import com.tecsup.palacetec.data.repository.AssistantRepository
 import com.tecsup.palacetec.data.repository.AuthRepository
 import com.tecsup.palacetec.data.repository.CasinoRepository
 import com.tecsup.palacetec.data.repository.CatalogRepository
@@ -73,6 +74,7 @@ class AppContainer(app: Application) {
     val statsRepository = StatsRepository(api)
     val rouletteRepository = RouletteRepository(api, analytics)
     val casinoRepository = CasinoRepository(api, analytics)
+    val assistantRepository = AssistantRepository(api)
     val profileRepository = ProfileRepository(api, AndroidAvatarSource(app), BuildConfig.BASE_URL)
     val historyRepository = HistoryRepository(api, historyDao, owner = { sessionStore.email })
 
