@@ -68,7 +68,7 @@ export default function NotificationCenter({ userId, live = true }) {
         : <ul>{items.map((item) => <li key={item.id} className={item.is_read ? 'read' : 'unread'}>
           <button type="button" onClick={() => readOne(item)}>
             <span className="notification-icon" aria-hidden="true">{ICONS[item.category] || '🔔'}</span>
-            <span><strong>{item.title}</strong><span>{item.message}</span><small>{timeAgo(item.created_at)}</small></span>
+            <span><strong>{item.title}</strong><span>{item.message}</span><small>{timeAgo(item.created_at)}</small>{item.expires_at && <small>Vence: {new Date(item.expires_at).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' })}</small>}</span>
             {!item.is_read && <i className="unread-dot" aria-label="Sin leer" />}
           </button></li>)}</ul>}
       <footer><Link to="/perfil/notificaciones" onClick={() => setOpen(false)}>Preferencias de notificación</Link></footer>

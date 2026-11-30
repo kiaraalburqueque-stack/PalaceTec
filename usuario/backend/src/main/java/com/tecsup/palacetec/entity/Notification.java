@@ -43,6 +43,10 @@ public class Notification {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Vencimiento opcional de una promoción: después de esa fecha ya no se muestra ni se cuenta. */
+    @Column(name = "expires_at", updatable = false)
+    private Instant expiresAt;
+
     protected Notification() {
     }
 
@@ -88,5 +92,9 @@ public class Notification {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getExpiresAt() {
+        return expiresAt;
     }
 }

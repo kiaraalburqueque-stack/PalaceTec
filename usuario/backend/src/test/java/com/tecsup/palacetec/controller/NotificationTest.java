@@ -60,7 +60,8 @@ class NotificationTest extends ApiTest {
         mvc.perform(get(LIST).with(player.bearer())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$.unread_count").value(2))
                 .andExpect(jsonPath("$.results[*].title", contains("Segundo", "Primero", "Antiguo")))
-                .andExpect(jsonPath("$.results[0].length()").value(6))
+                .andExpect(jsonPath("$.results[0].length()").value(7))
+                .andExpect(jsonPath("$.results[0].expires_at").doesNotExist())
                 .andExpect(jsonPath("$.results[0].id").value(last))
                 .andExpect(jsonPath("$.results[0].category").value("GAME"))
                 .andExpect(jsonPath("$.results[0].message").value("Mensaje"))
@@ -69,6 +70,22 @@ class NotificationTest extends ApiTest {
                 .andExpect(jsonPath("$.results[2].category").value("SECURITY"))
                 .andExpect(jsonPath("$.results[2].is_read").value(true))
                 .andExpect(jsonPath("$.results[2].created_at").value("2026-11-19T15:00:00+00:00"));
+    }
+
+    @Test
+    void expiredPromotionsAreHiddenAndNotCounted() throws Exception {
+        Player player = newPlayer();
+        long vigente = notification(player, "Vigente", 2);
+        long vencida = notification(player, "Vencida", 1);
+        notification(player, "Sin vencimiento", 0);
+        jdbc.update("update notifications set category = 'PROMOTION', expires_at = '2099-12-31 00:00:00-05' where id = ?",
+                vigente);
+        jdbc.update("update notifications set category = 'PROMOTION', expires_at = now() - interval '1 minute' "
+                + "where id = ?", vencida);
+        mvc.perform(get(LIST).with(player.bearer())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.unread_count").value(2))
+                .andExpect(jsonPath("$.results[*].title", contains("Sin vencimiento", "Vigente")))
+                .andExpect(jsonPath("$.results[1].expires_at").value("2099-12-31T05:00:00+00:00"));
     }
 
     @Test
@@ -89,7 +106,7 @@ class NotificationTest extends ApiTest {
         Player player = newPlayer();
         notification(player, "Otro", 1);
         long id = notification(player, "Aviso", 0);
-        read(player, id).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(7))
+        read(player, id).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(8))
                 .andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.title").value("Aviso"))
                 .andExpect(jsonPath("$.is_read").value(true)).andExpect(jsonPath("$.unread_count").value(1));
         jdbc.update("update notifications set read_at = now() - interval '1 day' where id = ?", id);

@@ -92,7 +92,7 @@ public class RealtimeQueries {
     /** Avisos recientes, con los campos de Notification.as_dict() de Django. */
     public List<NotificationRow> recentNotifications(Collection<Long> users) {
         return jdbc.query("""
-                select id, user_id, category, title, message, read_at, created_at from notifications
+                select id, user_id, category, title, message, read_at, created_at, expires_at from notifications
                 where user_id in (:users) and created_at > now() - make_interval(secs => :seconds)
                 order by id""", recent(users), (rs, row) -> {
             Map<String, Object> data = new LinkedHashMap<>();
@@ -102,12 +102,14 @@ public class RealtimeQueries {
             data.put("message", rs.getString("message"));
             data.put("is_read", rs.getObject("read_at") != null);
             data.put("created_at", Formats.utc(instant(rs, "created_at")));
+            data.put("expires_at", rs.getObject("expires_at") == null ? null : Formats.utc(instant(rs, "expires_at")));
             return new NotificationRow(rs.getLong("id"), rs.getLong("user_id"), data);
         });
     }
 
     public long unread(long userId) {
-        Long count = jdbc.queryForObject("select count(*) from notifications where user_id = :user and read_at is null",
+        Long count = jdbc.queryForObject("select count(*) from notifications where user_id = :user and read_at is null "
+                + "and (expires_at is null or expires_at > now())",
                 new MapSqlParameterSource("user", userId), Long.class);
         return count == null ? 0 : count;
     }

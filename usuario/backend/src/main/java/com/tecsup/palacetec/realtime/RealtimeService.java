@@ -115,7 +115,7 @@ public class RealtimeService {
 
     @Transactional(readOnly = true)
     public long unread(Long userId) {
-        return notifications.countByUserIdAndReadAtIsNull(userId);
+        return notifications.countUnread(userId, TimeConfig.now(clock));
     }
 
     private Timestamp expiry() {
