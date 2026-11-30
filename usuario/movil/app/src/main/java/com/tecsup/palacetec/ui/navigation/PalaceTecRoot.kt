@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +59,7 @@ import com.tecsup.palacetec.ui.profile.ProfileLink
 import com.tecsup.palacetec.ui.profile.ProfileScreen
 import com.tecsup.palacetec.ui.responsible.ResponsibleScreen
 import com.tecsup.palacetec.ui.roulette.RouletteScreen
+import com.tecsup.palacetec.ui.assistant.AssistantScreen
 import com.tecsup.palacetec.ui.blackjack.BlackjackScreen
 import com.tecsup.palacetec.ui.settings.PushPermissionRequest
 import com.tecsup.palacetec.ui.sports.SportsScreen
@@ -91,6 +93,7 @@ enum class Section(val route: String, val title: String) {
     SETTINGS("settings", "Ajustes"),
     BLACKJACK("blackjack", "Blackjack"),
     SPORTS("sports", "Deportes virtuales"),
+    ASSISTANT("assistant", "Asistente PalaceTec"),
 }
 
 class SessionViewModel(private val auth: AuthRepository) : ViewModel() {
@@ -157,6 +160,16 @@ private fun PlayerFlow(
             else PlayerTopBar(currentTab, unread, onNotifications = { nav.openSection(Section.NOTIFICATIONS) }, onLogout)
         },
         bottomBar = { if (section == null) PlayerNavigationBar(currentTab) { nav.openTab(it) } },
+        floatingActionButton = {
+            // En la ruleta el botón taparía la barra de apuestas.
+            if (section == null && currentTab != Tab.ROULETTE) {
+                FloatingActionButton(
+                    onClick = { nav.openSection(Section.ASSISTANT) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) { Icon(painterResource(R.drawable.ic_chat), contentDescription = "Abrir el asistente") }
+            }
+        },
     ) { padding ->
         NavHost(
             nav, startDestination = Tab.HOME.route, modifier = Modifier.padding(padding).consumeWindowInsets(padding),
@@ -194,6 +207,7 @@ private fun PlayerFlow(
             composable(Section.SETTINGS.route) { SettingsScreen() }
             composable(Section.BLACKJACK.route) { BlackjackScreen() }
             composable(Section.SPORTS.route) { SportsScreen() }
+            composable(Section.ASSISTANT.route) { AssistantScreen() }
         }
     }
 }

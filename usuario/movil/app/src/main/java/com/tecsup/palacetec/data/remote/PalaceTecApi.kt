@@ -103,4 +103,10 @@ interface PalaceTecApi {
 
     @POST("api/v1/casino/sports/tickets")
     suspend fun placeSportTicket(@Body request: SportTicketRequest): SportTicket
+
+    @GET("api/v1/assistant/chat")
+    suspend fun assistantHistory(): ChatHistory
+
+    @POST("api/v1/assistant/chat")
+    suspend fun askAssistant(@Body request: ChatRequest): ChatReply
 }
